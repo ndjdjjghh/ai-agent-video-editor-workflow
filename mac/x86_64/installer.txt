@@ -1,0 +1,1 @@
+https://conda.anaconda.org/conda-forge/osx-64/micromamba-2.10.0-1.tar.bz2 535116f6c9ef426f43ca9500615954951fc6f0664f98d43f0d20bc02d6ee8acf

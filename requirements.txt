@@ -1,0 +1,7 @@
+# Every package has a ready-made build for Apple Silicon Macs (Python 3.10 to 3.14) and for Linux.
+numpy
+pillow
+opencv-python-headless>=4.10,<5   # version 5 removed the face finder used here
+onnxruntime
+faster-whisper>=1.2,<2   # used only for its speech/silence detector
+openai-whisper; sys_platform != "darwin" or platform_machine == "arm64"   # speech in languages other than Burmese

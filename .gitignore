@@ -1,0 +1,13 @@
+raw/*
+output/*
+music/*
+work/
+logs/
+.venv/
+__pycache__/
+!.gitkeep
+node_modules/
+.env*
+*.zip
+web_data/
+.setup-done
