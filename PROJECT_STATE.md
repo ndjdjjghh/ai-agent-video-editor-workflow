@@ -178,7 +178,7 @@ Open items first:
 
 Suggestions by Claude, not requests from the user:
 3. Faster rendering
-4. First real Mac test of V5, after the user's approval
+4. First real Mac test of V5 (use `ai-video-editor-mac-v5-reviewed.zip`: same V5 plus a guard in Setup against downloads that outlived a killed Setup), after the user's approval
 5. Background music, if the user supplies music they may use
 6. A real test of horizontal format, a longer video and a second Burmese speaker
 

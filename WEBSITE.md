@@ -4,7 +4,7 @@
 
 ## MacBook မှာ ဖွင့်ပုံ (အခမဲ့)
 
-`ai-video-editor-mac-v5-safe.zip` ကို သုံးပါ။ ZIP ထဲက `Guide.html` ကို ၂ ချက်နှိပ်ပြီး အဆင့်လိုက် လုပ်ပါ။ Command ရိုက်စရာ မလိုပါ။
+`ai-video-editor-mac-v5-reviewed.zip` ကို သုံးပါ။ ZIP ထဲက `Guide.html` ကို ၂ ချက်နှိပ်ပြီး အဆင့်လိုက် လုပ်ပါ။ Command ရိုက်စရာ မလိုပါ။
 macOS 14 သို့မဟုတ် အသစ် လိုပါတယ်။ Password မေ့ရင် Setup ကို ပြန်ဖွင့်ပြီး `New password` ကို ရွေးပါ။
 
 ဒီနည်းက MacBook ထဲမှာပဲ ပွင့်ပါတယ်။ iPhone ကနေ ဖွင့်လို့ မရသေးပါ။

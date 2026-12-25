@@ -12,16 +12,29 @@ windows, and the Linux versions of the same programs. **That is not a test on a 
 | Python syntax | PASS |
 | Editing engine, 34 tests | PASS |
 | Website and its security, 16 tests | PASS |
-| Mac package, check and Setup, 18 tests (the 7 dry-run tests also in bash 3.2) | PASS |
+| Mac package, check and Setup, 19 tests (the 8 dry-run tests also in bash 3.2) | PASS |
 
 The dry-run tests cover: check on a good Mac and with each problem; the check changes no file; Cancel changes nothing; folders, links and apps
 of others stay untouched; a changed package is refused; six kinds of failure, each followed by a successful second try; opening a finished Setup again.
+
+## Where the programs come from (Apple chip lists, compared on 2026-12-25)
+
+| Part | Source | Result |
+|---|---|---|
+| Python, Node.js: 104 packages and the installer | conda-forge: fingerprints equal to its public list | PASS |
+| FFmpeg and 44 other Python packages | PyPI: fingerprints equal to its public list, none withdrawn | PASS |
+| Playwright, 2 packages | npm: fingerprints equal to its public list | PASS |
+| Chromium | Google's download address: file fetched, fingerprint equal | PASS |
+| Person cut-out and Burmese speech models | the makers' GitHub releases: files fetched, fingerprints equal to ours | PASS |
+| The same for the Intel lists | | NOT TESTED in this round |
+| A wrong fingerprint on purpose: the real conda, pip and npm programs refuse and install nothing | | PASS |
 
 ## Whole Setup on the pretend Mac, with real downloads
 
 | Test | Result |
 |---|---|
 | Stopped by force during steps 2, 3 and 4, then opened again until the end | PASS |
+| Only the Setup program killed in step 2 and in step 5, while its download went on alone: a Setup opened at once refuses and touches nothing, the next one finishes | PASS (FAIL in `v5-safe`, fixed) |
 | Nothing written outside `VideoEditorWebsite` and `Applications`; no password in logs or data | PASS |
 | Check-My-Mac: every file access recorded, no file written | PASS |
 | Setup opened while a video is being made: refuses, and the video finishes | PASS |
@@ -61,6 +74,8 @@ Test material: a drawn test picture with public recorded Burmese sentences (FLEU
 - Safari, and Google Chrome on a Mac
 - Speed and heat on a MacBook Pro M1
 - Intel Macs
+- The speech model's fingerprint against a list published by its maker (GitHub's list could not be reached from here)
+- Loss of power in the middle of writing to the disk
 - The Whisper package inside this Setup (needed only for languages other than Burmese)
 - The person cut-out and face effects in this round, because the test picture has no person (the engine is unchanged; its automatic tests pass)
 - A malware scan by an outside service

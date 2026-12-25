@@ -10,6 +10,7 @@ it, so this is not an independent audit. **Passed checks do not prove that the p
 | V4 ZIP: no file was marked as a program, so a double-click on `Setup.command` could not start it | high (did not work) | Fixed. The packer refuses to build a ZIP without the mark |
 | V4: after an interruption, Setup refused its own unfinished folder, while its messages said "open it again" | high (dead end) | Fixed. It goes on from the last complete part |
 | V4: two different copies of Setup in one ZIP; a forgotten password could not be replaced | medium | Fixed |
+| V5, second review: when Setup was ended by force, a download it had started could go on alone. A Setup opened again would have deleted and rebuilt the same folder under it | medium (rare; only the editor's own program folder, no files of yours) | Fixed. Setup stops with a message until that download has ended |
 | Website: a text file renamed to `.mp4` could be a "list" that points the video reader to other video files | medium (login needed) | Fixed. The first bytes must be those of a real MP4, MOV, WebM, MKV or AVI |
 
 ## Point by point
@@ -32,6 +33,14 @@ it, so this is not an independent audit. **Passed checks do not prove that the p
 - **Commands.** Programs are started with argument lists, never through a shell. The edit jobs get an environment without the password data.
 - **Temporary files and private videos.** They stay in `~/VideoEditorWebsite`, readable only by your Mac user. A video that is not opened for 7 days is deleted.
 - **Secrets.** The packer searches for keys, tokens and mail addresses, and packs only listed files. No videos are in the ZIP.
+
+## Every delete in Setup
+
+All 12 lines with `rm` were read. Each one names a fixed place inside `VideoEditorWebsite`. In every `rm -rf`, `${BASE:?}` stops Setup if that name were ever empty. A home
+folder of `/`, with a space, or a linked folder is refused, and a link is removed as a link, never followed. What can be deleted: unfinished copies (`app.new`,
+`browsers.new`, `tools/node.new`, `app-new.*`), used-up downloads (`tools/pack-*`, `*.part`, two archives), its own number file, and `tools/env` only
+with the mark `.env-unfinished`. Never deleted by Setup: `data`, `models`, `logs`, videos, an older `app` (kept as `app-before-*`).
+`models.py` replaces a model only if its fingerprint is wrong. The website itself deletes videos on your click, or 7 days after they were last opened.
 
 ## Risks that remain
 

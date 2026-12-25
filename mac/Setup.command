@@ -157,6 +157,10 @@ if [ -f "$BASE/app/mac/site.sh" ]; then
   /bin/bash "$BASE/app/mac/site.sh" stop
 fi
 if [ -n "$FIRST" ]; then
+# When an earlier Setup was ended by force, the download that it had started can still be running and writing into the same folders
+if pgrep -f "$BASE/" >/dev/null; then
+  stop "အရင်က ရပ်သွားတဲ့ Setup ရဲ့ download တစ်ခု နောက်ကွယ်မှာ လုပ်နေတုန်းပါ။ ၁၀ မိနစ်လောက် စောင့်ပြီး Setup ကို ပြန်ဖွင့်ပါ။ ဒီစာ ထပ်ပေါ်ရင် Mac ကို restart လုပ်ပြီးမှ ပြန်ဖွင့်ပါ။" "A program of an earlier, interrupted Setup is still running. Wait 10 minutes, or restart the Mac, then open Setup again."
+fi
 say "[1/6] Copying the editor"
 same_app() { # the copy is there and every file in it is the same as in the package
   [ -d "$BASE/app" ] && (cd "$SRC" && find . -type f ! -name .DS_Store ! -path '*/__pycache__/*' | while IFS= read -r f; do cmp -s "$f" "$BASE/app/$f" || exit 1; done)
@@ -216,7 +220,7 @@ rm -rf "${BASE:?}/tools/pack-cache" "${BASE:?}/tools/pack-npm" "${BASE:?}/tools/
 
 say "[5/6] Speech and picture AI (about 800 MB). Unpacking it can take several minutes with nothing moving here. That is normal."
 cd "$BASE/app" || exit 1
-python mac/models.py 2>&1 | tee -a "$LOG"
+python "$BASE/app/mac/models.py" 2>&1 | tee -a "$LOG"
 [ "${PIPESTATUS[0]}" = 0 ] || net "မြန်မာစကား နားထောင်တဲ့ AI"
 
 say "[6/6] Checking everything"

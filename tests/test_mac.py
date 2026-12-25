@@ -110,7 +110,7 @@ MAMBA = r"""#!/bin/sh
 while [ "$1" != -p ]; do shift; done; mkdir -p "$2/bin"; cp "$FAKE"/tools/* "$2/bin/"
 """
 TOOLS = {
-    "python": 'echo "python $*" >>"$FAKE/python"\ncase "$*" in *pip*) [ "$FAIL" != pip ];; -c*) echo "$FAKE/tools/node";; mac/models.py) [ "$FAIL" != models ];;'
+    "python": 'echo "python $*" >>"$FAKE/python"\ncase "$*" in *pip*) [ "$FAIL" != pip ];; -c*) echo "$FAKE/tools/node";; */mac/models.py) [ "$FAIL" != models ];;'
               ' *doctor) [ "$FAIL" != doctor ];; *"password -") read -r p; echo "$p" | wc -c >"$EDITOR_DATA/password.json";; esac',
     "node": ":", "npm": '[ "$FAIL" != npm ] && mkdir -p node_modules/playwright && echo {} >node_modules/playwright/package.json',
 }
@@ -227,6 +227,18 @@ class Setup(unittest.TestCase):
                 r = self.install(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertTrue(self.app.is_dir())
                 self.assertTrue((self.base / "models/keep").exists() and (self.base / "mine.txt").exists())
                 self.assertTrue(list((self.base / "logs").glob("setup-*.log")))
+
+    def test_waits_for_a_download_that_outlived_its_setup(self):
+        for left in ("{base}/tools/bin/micromamba", "{base}/app/mac/models.py"):
+            with self.subTest(left):
+                self.setUp(); self.install(FAIL="env"); (self.base / "tools/env/live").write_text("x")
+                p = subprocess.Popen(["sh", "-c", "sleep 60; :", left.format(base=self.base)], start_new_session=True)
+                try:
+                    r = self.install(); self.assertEqual(r.returncode, 1); self.assertIn("still running", r.stdout)
+                    self.assertTrue((self.base / "tools/env/live").exists(), "deleted under a running program"); self.assertFalse((self.base / ".finished").exists())
+                finally:
+                    os.killpg(p.pid, 9); p.wait()
+                r = self.install(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertFalse((self.base / "tools/env/live").exists())
 
     def test_unknown_program_folder_is_not_deleted(self):
         self.install(FAIL="curl"); (self.base / "tools/.env-unfinished").unlink(); (self.base / "tools/env").mkdir(); (self.base / "tools/env/x").write_text("x")
