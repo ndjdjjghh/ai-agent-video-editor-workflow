@@ -11,11 +11,21 @@ windows, and the Linux versions of the same programs. **That is not a test on a 
 | Shell syntax, in the current bash and in bash 3.2 | PASS |
 | Python syntax | PASS |
 | Editing engine, 34 tests | PASS |
-| Website and its security, 16 tests | PASS |
+| Website and its security, 17 tests; also each test by itself, with a limit of 60 seconds | PASS |
 | Mac package, check and Setup, 19 tests (the 8 dry-run tests also in bash 3.2) | PASS |
 
 The dry-run tests cover: check on a good Mac and with each problem; the check changes no file; Cancel changes nothing; folders, links and apps
 of others stay untouched; a changed package is refused; six kinds of failure, each followed by a successful second try; opening a finished Setup again.
+
+## Website tests: time, and stopping
+
+The whole website suite takes 32 to 38 seconds here, one test 1 to 9 seconds. No test hangs.
+
+| Test | Result |
+|---|---|
+| Website stopped while an upload is half finished or a download stands still: ends in about 2 seconds, and a running editing job ends too | PASS (FAIL before: it waited until the browser let go. Fixed in `web/server.py`) |
+| Website tests ended by force: nothing of theirs keeps running or keeps the caller waiting | PASS (FAIL before: the test's website stayed. Fixed in `tests/test_web.py`) |
+| Website suite with uvicorn 0.58.0, the version that Setup installs | PASS |
 
 ## Where the programs come from (Apple chip lists, compared on 2026-12-25)
 

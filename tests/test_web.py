@@ -35,8 +35,15 @@ for f in plan["formats"]:
     shutil.copy(root / "small.mp4", root / "output" / f"{name}_{f}.mp4")
 (root / "output" / f"{name}.srt").write_text("1"); (root / "output" / f"{name}_thumbnail.jpg").write_bytes(b"x")
 '''
-RUN = "import sys; sys.path.insert(0, 'web'); import server, uvicorn; " \
-      "uvicorn.run(server.make_app([sys.executable, 'fake.py']), host='127.0.0.1', port=int(sys.argv[1]), log_level='error')"
+# The website of a test ends with the test, also when the test is ended by force: its input then closes.
+# Left running, it would keep the output open, and whoever started the tests would wait for ever.
+RUN = """
+import os, signal, sys, threading
+sys.path.insert(0, 'web')
+import server
+threading.Thread(target=lambda: (sys.stdin.buffer.raw.read(1), os.kill(os.getpid(), signal.SIGTERM)), daemon=True).start()
+server.serve(server.make_app([sys.executable, 'fake.py']), int(sys.argv[1]), 'critical')
+"""
 
 
 class Site(unittest.TestCase):
@@ -65,12 +72,12 @@ class Site(unittest.TestCase):
         for d in ("web_data", "raw", "work", "output"):
             shutil.rmtree(self.tmp / d, ignore_errors=True)
         (self.tmp / "mode").unlink(missing_ok=True)
-        self.cookie = ""; self.boot()
+        self.cookie = ""; self.addCleanup(self.halt); self.boot()                 # a cleanup runs also when the start fails
 
     def boot(self, **env):
         with socket.socket() as s:
             s.bind(("127.0.0.1", 0)); self.port = s.getsockname()[1]
-        self.server = subprocess.Popen([sys.executable, "-c", RUN, str(self.port)], cwd=self.tmp, env={**self.env, **env})
+        self.server = subprocess.Popen([sys.executable, "-c", RUN, str(self.port)], cwd=self.tmp, env={**self.env, **env}, stdin=subprocess.PIPE)
         for _ in range(100):
             try:
                 self.call("GET", "/"); return
@@ -79,10 +86,11 @@ class Site(unittest.TestCase):
         self.fail("the website did not start")
 
     def halt(self):
-        self.server.terminate(); self.server.wait(15)
-
-    def tearDown(self):
-        self.halt()
+        self.server.terminate()
+        try:
+            self.server.wait(15)
+        finally:
+            self.server.kill(); self.server.wait(); self.server.stdin.close()
 
     def call(self, method, path, data=None, raw=None, head=None, cookie=None):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
@@ -249,6 +257,24 @@ class Editing(Site):
         self.assertEqual(self.call("POST", p + "/cancel", {}).json["state"], "ready"); time.sleep(.5); self.assertFalse(alive())
         begin(); self.halt(); self.assertFalse(alive()); self.boot()
         self.assertIn(self.call("GET", p).json["state"], ("failed",)); (self.tmp / "mode").unlink(); self.edit(p); self.wait(p, "review")
+
+    def test_stops_although_a_connection_hangs(self):
+        self.login(); done, busy = self.upload("a.mp4"), self.upload("b.mp4"); self.edit(done, check=False); self.wait(done, "done")
+        with open(self.tmp / "output" / (done.split("/")[-1] + "_vertical.mp4"), "ab") as f: f.truncate(80_000_000)
+        (self.tmp / "mode").write_text("slow"); (self.tmp / "child").unlink(missing_ok=True); self.edit(busy); time.sleep(1.5)
+        new = self.call("POST", "/api/projects", {"name": "c.mp4", "size": 9999, "modified": 1}).json["id"]
+        def hang(line, more=""):
+            s = socket.create_connection(("127.0.0.1", self.port)); self.addCleanup(s.close)
+            s.sendall(f"{line} HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Editor: 1\r\nCookie: {self.cookie}\r\n{more}".encode()); return s
+        hang(f"PUT /api/projects/{new}/data?offset=0", "Content-Length: 9999\r\n\r\nabc")
+        hang(f"GET {done}/file/vertical", "\r\n").recv(99)                         # like a paused video: takes the start, then nothing
+        pid = int((self.tmp / "child").read_text()); os.kill(pid, 0); time.sleep(.3)
+        t = time.time(); self.halt(); self.assertLess(time.time() - t, 8)        # mac/site.sh waits 12 seconds, then uses force
+        for _ in range(20):
+            if not Path(f"/proc/{pid}").exists() or ") Z " in Path(f"/proc/{pid}/stat").read_text(): break
+            time.sleep(.1)
+        else:
+            self.fail("the editing work went on")
 
     def test_delete_and_old_videos(self):
         self.login()

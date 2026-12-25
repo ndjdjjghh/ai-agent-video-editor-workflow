@@ -330,6 +330,12 @@ def choose_password(piped=False):
     print("Saved. Start the website with: python3 web/server.py")
 
 
+def serve(app, port, log="warning"):
+    """Until stopped. A half-finished upload or a paused video in the browser may delay the stop by 2 seconds only."""
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=port, log_level=log, server_header=False, timeout_graceful_shutdown=2)
+
+
 if __name__ == "__main__":
     if sys.argv[1:] == ["password"]:
         choose_password()
@@ -338,7 +344,6 @@ if __name__ == "__main__":
     elif sys.argv[1:]:
         sys.exit(__doc__)
     else:
-        import uvicorn
         app, port = make_app(), int(os.environ.get("PORT") or 8000)
         print(f"Open http://127.0.0.1:{port} in your browser. To stop: Ctrl+C", flush=True)
-        uvicorn.run(app, host="127.0.0.1", port=port, log_level="warning", server_header=False)
+        serve(app, port)

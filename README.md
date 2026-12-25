@@ -10,7 +10,7 @@ Raw video တစ်ခု ပို့လိုက်ရုံနဲ့ တည�
 
 နောက်ခံတေးဂီတ ထည့်ချင်ရင် ကိုယ်ပိုင်ခွင့်ရှိတဲ့ သီချင်းဖိုင်ကို `music/` ထဲ ထည့်ပါ။
 
-Browser နဲ့ သုံးမယ့် ကိုယ်ပိုင် website အကြောင်း: [WEBSITE.md](WEBSITE.md) (အင်တာနက်ပေါ် မတင်ရသေးပါ)။ ကိုယ့် MacBook မှာ ဖွင့်ရန်: `ai-video-editor-mac-v5-reviewed.zip` ထဲက `Guide.html` ကို ဖတ်ပါ။
+Browser နဲ့ သုံးမယ့် ကိုယ်ပိုင် website အကြောင်း: [WEBSITE.md](WEBSITE.md) (အင်တာနက်ပေါ် မတင်ရသေးပါ)။ ကိုယ့် MacBook မှာ ဖွင့်ရန်: `ai-video-editor-mac-v5-reviewed-2.zip` ထဲက `Guide.html` ကို ဖတ်ပါ။
 
 ## ပထမဆုံးအကြိမ် တပ်ဆင်ခြင်း
 Mac သုံးရင် [MACOS_SETUP.md](MACOS_SETUP.md) ကို အရင်ဖတ်ပါ။ Mac မှာ တကယ် မစမ်းရသေးပါ။
