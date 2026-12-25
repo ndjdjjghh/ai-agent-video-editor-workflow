@@ -1,14 +1,15 @@
 #!/bin/bash
-# Sets up the private AI Video Editor website on this Mac. Needed once; safe to open again.
+# Sets up the private AI Video Editor website on this Mac. Needed once. V5.
 #  - It asks before it installs anything.
 #  - Everything goes into one folder, VideoEditorWebsite, in your home folder, plus one small app in ~/Applications.
 #  - It never asks for the Mac password and changes no security setting.
 #  - Every download is checked against a known fingerprint (sha256; the caption packages: sha512) before it is used.
-#  - If it was interrupted, just open it again.
+#  - A finished installation is never replaced, and a folder or app that this version did not make is never touched.
+#  - If it was interrupted, open it again: it goes on from there. It deletes only its own unfinished downloads.
 # Must work with the old bash 3.2 of macOS: write ${NAME}, not $NAME, directly before Burmese or other non-English letters.
 TITLE="My Video Editor"
 HERE=$(cd "$(dirname "$0")" 2>/dev/null && pwd) || HERE=
-NEED_GB=8
+VERSION=v5
 say() { printf '\n%s\n' "$*"; }
 
 # ---- windows. Text goes in as an argument, never as program code
@@ -43,7 +44,9 @@ A
 }
 stop() { # Burmese for the window, English for this one
   printf '\n✗ %s\n' "$2"
-  box "$1" "OK" stop >/dev/null
+  box "$1
+
+ဘာလုပ်ရမလဲ မသိရင် RECOVERY ဆိုတဲ့ ဖိုင်ကို ဖတ်ပါ။ ဒါမှမဟုတ် ဒီ window ကို ဓာတ်ပုံရိုက်ပြီး ပို့ပါ။" "OK" stop >/dev/null
   exit 1
 }
 
@@ -63,36 +66,40 @@ if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = 1 ]; then CHIP=arm64; else C
 ဘာမှ မတပ်ရသေးပါ၊ ဘာမှ မပြောင်းရသေးပါ။" "macOS 14 or newer is needed. This Mac has ${MACOS}. Nothing was changed."
 case "$HOME" in ""|/|*[[:space:]]*) stop "Home folder ရဲ့ နာမည်မှာ space ပါနေလို့ ဆက်မလုပ်နိုင်ပါ။ ဘာမှ မပြောင်းရသေးပါ။" "The home folder has a space in its name. Nothing was changed.";; esac
 . "$HERE/editor/mac/env.sh"
-SRC="$HERE/editor"; LOCK="$SRC/mac/$CHIP"; MARK="$BASE/.made-by-video-editor-setup"; LOG="$BASE/logs/setup.log"
-if [ -L "$BASE" ] || { [ -e "$BASE" ] && [ ! -f "$MARK" ] && [ -n "$(ls -A "$BASE" 2>&1)" ]; }; then   # an empty folder is fine
-  stop "VideoEditorWebsite ဆိုတဲ့ folder တစ်ခု ရှိနှင့်နေပါတယ်။ ဒီ Setup က လုပ်ထားတာ မဟုတ်လို့ မထိပါ။
-
-အဲဒီ folder ကို နာမည်ပြောင်းပြီး Setup ကို ပြန်ဖွင့်ပါ။" "$BASE exists and was not made by this setup. It was not touched."
+SRC="$HERE/editor"; LOCK="$SRC/mac/$CHIP"; T="$BASE/tools"
+MARK="$BASE/.made-by-video-editor-setup"; DONE="$BASE/.finished"; STAMP="$T/.done"; HALF="$T/.env-unfinished"
+LOGFILE="setup-$(date +%Y%m%d-%H%M%S).log"; LOG="$BASE/logs/$LOGFILE"
+[ ! -L "$BASE" ] || stop "VideoEditorWebsite က တခြားနေရာကို ညွှန်ထားတဲ့ link ဖြစ်နေလို့ ဆက်မလုပ်ပါ။ ဘာမှ မပြောင်းရသေးပါ။" "$BASE is a link. Nothing was changed."
+if [ -e "$BASE" ] && [ -n "$(ls -A "$BASE" 2>&1)" ] && [ "$(cat "$MARK" 2>/dev/null)" != "$VERSION" ]; then      # an empty folder is fine
+  stop "VideoEditorWebsite ဆိုတဲ့ folder တစ်ခု ရှိနှင့်နေပါတယ်။ ဒီ Setup က လုပ်ထားတာ မဟုတ်လို့ မထိပါ။ ဘာမှ မပြောင်းရသေးပါ။" "$BASE exists and was not made by this version. It was not touched."
 fi
+for d in app bin browsers data logs models node_modules run tools; do
+  [ ! -L "$BASE/$d" ] || stop "VideoEditorWebsite ထဲမှာ link တစ်ခု ရှိနေလို့ ဆက်မလုပ်ပါ။" "$BASE/$d is a link. Nothing was changed."
+done
 APPDIR="$HOME/Applications"; APPFILE="$APPDIR/$TITLE.app"
-# An app is replaced only when its own program text shows that this setup made it
+# An app is never replaced. One that shows, by its own program text, that this setup made it is kept and used
 ours() { [ ! -L "$1" ] && osadecompile "$1" 2>/dev/null | grep -F "VideoEditorWebsite/app/mac/site.sh" >/dev/null; }
 if { [ -e "$APPFILE" ] || [ -L "$APPFILE" ]; } && ! ours "$APPFILE"; then
-  stop "“${TITLE}” ဆိုတဲ့ app တစ်ခု ရှိနှင့်နေပါတယ်။ ဒီ Setup က လုပ်ထားတာ မဟုတ်လို့ မထိပါ။
-
-အဲဒီ app ကို နာမည်ပြောင်းပြီး Setup ကို ပြန်ဖွင့်ပါ။" "$APPFILE exists and was not made by this setup. It was not touched."
+  stop "“${TITLE}” ဆိုတဲ့ app တစ်ခု ရှိနှင့်နေပါတယ်။ ဒီ Setup က လုပ်ထားတာ မဟုတ်လို့ မထိပါ။ ဘာမှ မပြောင်းရသေးပါ။" "$APPFILE exists and was not made by this setup. It was not touched."
 fi
 
-STAMP="$BASE/tools/.done"; WANT=$(cat "$LOCK"/* "$SRC/mac/package-lock.json" | shasum -a 256 | cut -d' ' -f1)
+WANT=$(cat "$LOCK"/* "$SRC/mac/package-lock.json" | shasum -a 256 | cut -d' ' -f1)
 read -r BURL BSHA BDIR <"$LOCK/browser.txt"
-installed() { # everything of this version is there
-  [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ] && [ -x "$ENV/bin/python" ] && [ -x "$ENV/bin/node" ] && [ -x "$BASE/bin/ffmpeg" ] &&
-    [ -f "$BASE/node_modules/playwright/package.json" ] && [ -f "$BASE/browsers/$BDIR/INSTALLATION_COMPLETE" ]
-}
-if installed; then
-  Q="Program တွေက တပ်ပြီးသားပါ။ ဖိုင်တွေကို ပြန်စစ်ပြီး app ကို ပြန်လုပ်ပေးပါမယ်။
+have_env() { [ "$(cat "$STAMP" 2>/dev/null)" = "$WANT" ] && [ -x "$ENV/bin/python" ] && [ -x "$ENV/bin/node" ] && [ -x "$BASE/bin/ffmpeg" ]; }
+have_node() { [ -f "$BASE/node_modules/playwright/package.json" ]; }
+have_browser() { [ -f "$BASE/browsers/$BDIR/INSTALLATION_COMPLETE" ]; }
 
-သင့် video တွေနဲ့ password ကို မထိပါ။"
+FIRST=1; YES=Install
+if [ -f "$DONE" ]; then
+  FIRST=; YES="New password"
+  Q="Editor က တပ်ပြီးသားပါ။ Program တွေကို ပြန်မတပ်ပါ၊ မပြောင်းပါ။ သင့် video တွေကို မထိပါ။
+
+Website password ကို အသစ်ပြောင်းချင်ရင် New password ကို နှိပ်ပါ။ မပြောင်းချင်ရင် Cancel နှိပ်ပါ။"
 else
-  FREE=$(df -Pk "$HOME" | awk 'NR==2 {print int($4 / 1048576)}')
-  [ "${FREE:-0}" -ge "$NEED_GB" ] || stop "Mac ထဲမှာ နေရာလွတ် ${FREE:-0} GB ပဲ ရှိပါတယ်။ ${NEED_GB} GB လိုပါတယ်။
+  # The same look-only check that can be opened by itself, once more right before anything is written
+  /bin/bash "$HERE/Check-My-Mac.command" --from-setup || stop "Mac ကို စစ်ကြည့်တာ FAIL ပါနေပါတယ်။ Terminal window ထဲက FAIL ဆိုတဲ့ စာကြောင်းကို ကြည့်ပါ။
 
-မလိုတဲ့ ဖိုင်တွေ ဖျက်ပြီး ပြန်ဖွင့်ပါ။ ဘာမှ မပြောင်းရသေးပါ။" "${NEED_GB} GB of free space is needed; there is ${FREE:-0} GB. Nothing was changed."
+ဘာမှ မတပ်ရသေးပါ၊ ဘာမှ မပြောင်းရသေးပါ။" "The check above found a FAIL. Nothing was changed."
   Q="အောက်ပါ အခမဲ့ program တွေကို တပ်ပါမယ်။
 
 • Python, Node.js (website အတွက်)
@@ -107,20 +114,27 @@ Mac ထဲက နေရာ: 4 GB လောက်
 
 တပ်မလား?"
 fi
-[ "$(box "$Q" "Cancel|Install" note)" = Install ] || { say "Cancelled. Nothing was changed."; exit 0; }
+[ "$(box "$Q" "Cancel|$YES" note)" = "$YES" ] || { say "Cancelled. Nothing was changed."; exit 0; }
 
 # ---- from here on something is written, and only inside $BASE until the app is made
-mkdir -p "$BASE" && : >"$MARK" && mkdir -p "$BASE/logs" "$BASE/tools" "$BASE/bin" "$BASE/models" "$BASE/data" && chmod 700 "$BASE" "$BASE/data" || stop "Folder လုပ်လို့ မရပါ။" "Could not make $BASE"
+mkdir -p "$BASE" && echo "$VERSION" >"$MARK" && mkdir -p "$BASE/logs" "$T" "$BASE/bin" "$BASE/models" "$BASE/data" && chmod 700 "$BASE" "$BASE/data" || stop "Folder လုပ်လို့ မရပါ။" "Could not make $BASE"
 OTHER=$(cat "$BASE/.setup-pid" 2>/dev/null)
 if [ -n "$OTHER" ] && ps -p "$OTHER" -o command= 2>/dev/null | grep -q "Setup.command"; then
   stop "Setup က တခြား window မှာ လုပ်နေပါတယ်။ အဲဒါ ပြီးအောင် စောင့်ပါ။" "Setup is already running in another window."
 fi
-echo $$ >"$BASE/.setup-pid"; trap 'rm -f "$BASE/.setup-pid"' EXIT
+echo $$ >"$BASE/.setup-pid"
+ended() { # also when the window is closed in the middle
+  RC=$?; rm -f "$BASE/.setup-pid"
+  [ "$RC" = 0 ] && return
+  echo "== stopped with $RC $(date)" >>"$LOG"
+  printf '\nSetup stopped before the end. Your own files were not touched.\nWhat to do: read RECOVERY.html (next to Setup). Usually: check the internet, then open Setup again; it goes on from here.\nDetails: %s\n' "$LOG"
+}
+trap ended EXIT; trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM
 echo "== $(date) macOS $MACOS $CHIP" >>"$LOG"
 if command -v caffeinate >/dev/null; then caffeinate -i -w $$ & fi
 net() { stop "$1 ကို မတပ်နိုင်ခဲ့ပါ။ အင်တာနက်ကို စစ်ပြီး Setup ကို ပြန်ဖွင့်ပါ။
 
-ခဏခဏ ဖြစ်နေရင် ဒီဖိုင်ကို ပို့ပေးပါ: VideoEditorWebsite > logs > setup.log" "Failed: $1. Details: $LOG"; }
+ခဏခဏ ဖြစ်နေရင် ဒီဖိုင်ကို ပို့ပေးပါ: VideoEditorWebsite > logs > ${LOGFILE}" "Failed: $1. Details: $LOG"; }
 
 same() { [ "$(shasum -a 256 "$2" 2>/dev/null | cut -d' ' -f1)" = "$1" ]; }
 get() { curl -fL --retry 3 --connect-timeout 20 --speed-limit 1000 --speed-time 60 --proto '=https' --progress-bar "$@"; }
@@ -142,18 +156,32 @@ if [ -f "$BASE/app/mac/site.sh" ]; then
   [ -z "$(/bin/bash "$BASE/app/mac/site.sh" busy)" ] || stop "Video တစ်ခု လုပ်နေတုန်းပါ။ ပြီးမှ Setup ကို ပြန်ဖွင့်ပါ။" "A video is being made. Try again when it is finished."
   /bin/bash "$BASE/app/mac/site.sh" stop
 fi
+if [ -n "$FIRST" ]; then
 say "[1/6] Copying the editor"
-mkdir -p "$BASE/app" && cp -R "$SRC/." "$BASE/app/" >>"$LOG" 2>&1 || stop "ဖိုင်တွေ ကူးလို့ မရပါ။ Mac က Downloads folder ကို ဖတ်ခွင့် မေးရင် Allow ကို နှိပ်ပါ။" "Copying failed. Details: $LOG"
+same_app() { # the copy is there and every file in it is the same as in the package
+  [ -d "$BASE/app" ] && (cd "$SRC" && find . -type f ! -name .DS_Store ! -path '*/__pycache__/*' | while IFS= read -r f; do cmp -s "$f" "$BASE/app/$f" || exit 1; done)
+}
+if ! same_app; then
+  # Copied beside it first, then moved to its place. A different older copy is kept, not deleted
+  rm -rf "${BASE:?}/app.new"
+  mkdir "$BASE/app.new" && cp -R "$SRC/." "$BASE/app.new/" >>"$LOG" 2>&1 || stop "ဖိုင်တွေ ကူးလို့ မရပါ။ Mac က Downloads folder ကို ဖတ်ခွင့် မေးရင် Allow ကို နှိပ်ပါ။" "Copying failed. Details: $LOG"
+  if [ -e "$BASE/app" ]; then mv "$BASE/app" "$BASE/app-before-$(date +%Y%m%d-%H%M%S)" || stop "ဖိုင်တွေ ကူးလို့ မရပါ။" "The older copy could not be moved aside."; fi
+  mv "$BASE/app.new" "$BASE/app" || stop "ဖိုင်တွေ ကူးလို့ မရပါ။" "Copying failed. Details: $LOG"
+fi
 LOCK="$BASE/app/mac/$CHIP"
 
-if ! installed; then
-  T="${BASE:?}/tools"; PACK="$T/installer.tar.bz2"
-  rm -f "$STAMP"
+if ! have_env; then
+  PACK="$T/installer.tar.bz2"
+  # Python cannot be moved after it was made, so an unfinished one is known by the file .env-unfinished. Only that is deleted
+  if [ -e "$ENV" ]; then
+    [ -f "$HALF" ] || stop "tools ဆိုတဲ့ folder ထဲမှာ မသိတဲ့ ဖိုင်တွေ ရှိနေလို့ မဖျက်ဘဲ ရပ်လိုက်ပါတယ်။" "$ENV exists and is not marked as unfinished. It was not touched."
+    rm -rf "${BASE:?}/tools/env"
+  fi
+  rm -f "$STAMP"; : >"$HALF"
   say "[2/6] Python, Node.js and video tools (about 140 MB)"
   read -r URL SHA <"$LOCK/installer.txt"
   fetch "$URL" "$SHA" "$PACK" || net "Python"
   tar -xjf "$PACK" -C "$T" bin/micromamba >>"$LOG" 2>&1 || net "Python"
-  rm -rf "${BASE:?}/tools/env"                 # only an older or half-made copy of these tools
   # It gets a home of its own, so that it writes nothing outside this folder
   HOME="$T/pack-home" MAMBA_ROOT_PREFIX="$T/pack-cache" "$T/bin/micromamba" create -y --no-rc -p "$ENV" -f "$LOCK/tools.lock" >>"$LOG" 2>&1 || net "Python"
 
@@ -164,20 +192,27 @@ if ! installed; then
   [ ! -f "$LOCK/whisper.lock" ] || packs --no-deps --no-build-isolation -r "$LOCK/whisper.lock" || net "Whisper"
   # This FFmpeg can also convert the HDR colours of iPhone videos
   FF=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())' 2>>"$LOG") && [ -x "$FF" ] && ln -sf "$FF" "$BASE/bin/ffmpeg" || net "FFmpeg"
-
-  say "[4/6] Caption drawing browser (about 100 MB)"
-  cp "$BASE/app/mac/package.json" "$BASE/app/mac/package-lock.json" "$BASE/" &&
-    (cd "$BASE" && npm_config_cache="$T/pack-npm" npm_config_userconfig=/dev/null npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1) || net "စာတန်းဆွဲတဲ့ browser"
-  fetch "$BURL" "$BSHA" "$T/browser.zip" || net "စာတန်းဆွဲတဲ့ browser"
-  rm -rf "${BASE:?}/browsers"                  # only an older or half-made copy of the browser
-  mkdir -p "$BASE/browsers/new" && unzip -q "$T/browser.zip" -d "$BASE/browsers/new" >>"$LOG" 2>&1 &&
-    : >"$BASE/browsers/new/INSTALLATION_COMPLETE" && mv "$BASE/browsers/new" "$BASE/browsers/$BDIR" || net "စာတန်းဆွဲတဲ့ browser"
-  rm -rf "${BASE:?}/tools/pack-cache" "${BASE:?}/tools/pack-npm" "${BASE:?}/tools/pack-pip" "${BASE:?}/tools/pack-home" \
-    "${BASE:?}/tools/installer.tar.bz2" "${BASE:?}/tools/browser.zip"          # used-up downloads
   echo "$WANT" >"$STAMP"
 else
-  say "[2-4/6] Programs: already here"
+  say "[2-3/6] Programs: already here"
 fi
+rm -f "$HALF"
+
+say "[4/6] Caption drawing browser (about 100 MB)"
+if ! have_node; then
+  rm -rf "${BASE:?}/tools/node.new"
+  mkdir "$T/node.new" && cp "$BASE/app/mac/package.json" "$BASE/app/mac/package-lock.json" "$T/node.new/" &&
+    (cd "$T/node.new" && npm_config_cache="$T/pack-npm" npm_config_userconfig=/dev/null npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1) &&
+    [ ! -e "$BASE/node_modules" ] && mv "$T/node.new/node_modules" "$BASE/node_modules" || net "စာတန်းဆွဲတဲ့ browser"
+fi
+if ! have_browser; then
+  fetch "$BURL" "$BSHA" "$T/browser.zip" || net "စာတန်းဆွဲတဲ့ browser"
+  rm -rf "${BASE:?}/browsers.new"
+  mkdir -p "$BASE/browsers.new" "$BASE/browsers" && unzip -q "$T/browser.zip" -d "$BASE/browsers.new" >>"$LOG" 2>&1 && : >"$BASE/browsers.new/INSTALLATION_COMPLETE" &&
+    [ ! -e "$BASE/browsers/$BDIR" ] && mv "$BASE/browsers.new" "$BASE/browsers/$BDIR" || net "စာတန်းဆွဲတဲ့ browser"
+fi
+rm -rf "${BASE:?}/tools/pack-cache" "${BASE:?}/tools/pack-npm" "${BASE:?}/tools/pack-pip" "${BASE:?}/tools/pack-home" \
+  "${BASE:?}/tools/node.new" "${BASE:?}/tools/installer.tar.bz2" "${BASE:?}/tools/browser.zip"          # used-up downloads
 
 say "[5/6] Speech and picture AI (about 800 MB). Unpacking it can take several minutes with nothing moving here. That is normal."
 cd "$BASE/app" || exit 1
@@ -185,14 +220,21 @@ python mac/models.py 2>&1 | tee -a "$LOG"
 [ "${PIPESTATUS[0]}" = 0 ] || net "မြန်မာစကား နားထောင်တဲ့ AI"
 
 say "[6/6] Checking everything"
+again() { # marks the programs as unfinished, so that the next try makes them new. Always answers "no"
+  rm -f "$STAMP"; : >"$HALF"; rm -rf "${BASE:?}/browsers.new" "${BASE:?}/tools/node.new"
+  mv "$BASE/browsers/$BDIR" "$BASE/browsers.new"; mkdir "$T/node.new" && mv "$BASE/node_modules" "$T/node.new/"
+  return 1
+}
 python editor.py doctor 2>&1 | tee -a "$LOG"
-[ "${PIPESTATUS[0]}" = 0 ] || { rm -f "$STAMP"; false; } || stop "တပ်ပြီးပေမယ့် စစ်ဆေးမှု မအောင်ပါ။
+[ "${PIPESTATUS[0]}" = 0 ] || again || stop "တပ်ပြီးပေမယ့် စစ်ဆေးမှု မအောင်ပါ။
 
 Setup ကို ပြန်ဖွင့်ပါ၊ program တွေကို အသစ် ပြန်တပ်ပေးပါမယ်။ ထပ်ဖြစ်ရင် Terminal window ကို ဓာတ်ပုံရိုက်ပြီး ပို့ပေးပါ။" "The check found a problem. See 'How to fix' above. Details: $LOG"
+fi
+cd "$BASE/app" || exit 1
 
 # ---- the website password. It is passed on through a pipe: never on a command line, in a file or in the log
 NEWPW=1
-if [ -f "$BASE/data/password.json" ]; then
+if [ -n "$FIRST" ] && [ -f "$BASE/data/password.json" ]; then
   [ "$(box "Website password ရှိပြီးသားပါ။ အဟောင်းကို ဆက်သုံးမလား၊ အသစ် ပြောင်းမလား?
 
 Keep = အဟောင်း၊ New password = အသစ်" "New password|Keep" note)" = "New password" ] || NEWPW=
@@ -206,7 +248,7 @@ if [ -n "$NEWPW" ]; then
 • အနည်းဆုံး ၁၂ လုံး
 • Mac password နဲ့ မတူပါစေနဲ့
 • စာရွက်မှာ ရေးမှတ်ထားပါ"); then
-      [ ! -f "$BASE/data/password.json" ] || break          # the old one stays
+      [ ! -f "$BASE/data/password.json" ] || { NEWPW=; break; }          # the old one stays
       stop "Password မရွေးရသေးပါ။ Setup ကို ပြန်ဖွင့်ပြီး password ရွေးပါ။ တပ်ပြီးသားတွေကို ပြန်မတပ်ပါ။" "No password was chosen. Open this file again to choose one."
     fi
     [ "${#A}" -ge 12 ] || { NOTE="⚠️ တိုလွန်းပါတယ်။
@@ -224,15 +266,19 @@ if [ -n "$NEWPW" ]; then
   unset A B
 fi
 
-# ---- the app, made here on this Mac from the readable text in app.applescript
-APPNEW=$(mktemp -d "$BASE/app-new.XXXXXX") && mkdir -p "$APPDIR" &&
-  osacompile -s -o "$APPNEW/$TITLE.app" "$BASE/app/mac/app.applescript" >>"$LOG" 2>&1 ||
-  stop "App လုပ်လို့ မရပါ။ ဒီဖိုင်ကို ပို့ပေးပါ: VideoEditorWebsite > logs > setup.log" "The app could not be made. Details: $LOG"
-# The old app is moved aside first and comes back when the new one cannot take its place
-if [ -e "$APPFILE" ]; then ours "$APPFILE" && mv "$APPFILE" "$APPNEW/old.app" || stop "App အဟောင်းကို အစားထိုးလို့ မရပါ။ App ကို ပိတ်ပြီး Setup ကို ပြန်ဖွင့်ပါ။" "$APPFILE could not be replaced."; fi
-mv "$APPNEW/$TITLE.app" "$APPFILE" || { [ ! -e "$APPNEW/old.app" ] || mv "$APPNEW/old.app" "$APPFILE"
-  stop "App ကို Applications ထဲ ထည့်လို့ မရပါ။ Setup ကို ပြန်ဖွင့်ပါ။" "The app could not be put into $APPDIR"; }
-rm -rf "${BASE:?}"/app-new.??????              # the old app and leftovers of an interrupted setup
+# ---- the app, made here on this Mac from the readable text in app.applescript. An app that is already there stays
+if [ ! -e "$APPFILE" ] && [ ! -L "$APPFILE" ]; then
+  APPNEW=$(mktemp -d "$BASE/app-new.XXXXXX") && mkdir -p "$APPDIR" &&
+    osacompile -s -o "$APPNEW/$TITLE.app" "$BASE/app/mac/app.applescript" >>"$LOG" 2>&1 ||
+    stop "App လုပ်လို့ မရပါ။ ဒီဖိုင်ကို ပို့ပေးပါ: VideoEditorWebsite > logs > ${LOGFILE}" "The app could not be made. Details: $LOG"
+  mv -n "$APPNEW/$TITLE.app" "$APPDIR/" && [ ! -e "$APPNEW/$TITLE.app" ] || stop "App ကို Applications ထဲ ထည့်လို့ မရပါ။ Setup ကို ပြန်ဖွင့်ပါ။" "The app could not be put into $APPDIR"
+  rm -rf "${BASE:?}"/app-new.??????            # leftovers of this and an interrupted setup
+fi
+if [ -z "$FIRST" ]; then
+  if [ -n "$NEWPW" ]; then say "✓ The new password is saved."; R="Password အသစ် သိမ်းပြီးပါပြီ။"; else say "The old password stays."; R="Password အဟောင်းပဲ ဆက်ရှိပါတယ်။"; fi
+  box "$R “${TITLE}” app ကို ဖွင့်ပြီး သုံးပါ။" "OK" note >/dev/null; exit 0
+fi
+date >"$DONE"
 echo "== done $(date)" >>"$LOG"
 say "✓ Finished. You can close this window."
 open -R "$APPFILE"

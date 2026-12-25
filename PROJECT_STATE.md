@@ -50,7 +50,9 @@ Present in the code but tested little or not on real footage:
 
 - `web/`: password login, resumable upload, three styles, progress, caption review with sound, preview, download. See `WEBSITE.md`.
 - The editing engine was not changed. The website starts `editor.py` and edits only `work/web_<id>/plan.json`.
-- Easy Mac setup in `mac/` (2026-12-24): the user double-clicks `Setup.command` once, then uses `My Video Editor.app`. See section 4.
+- Easy Mac setup in `mac/`: the user opens `Check-My-Mac.command` (only looks), then `Setup.command` once, then uses `My Video Editor.app`. See section 4.
+- V5 (2026-12-25), after the user's "safe installer" brief: read-only check with PASS / WARNING / FAIL, a Setup that never touches another version's
+  folder or a finished install, staged downloads, a log per run, recovery guide, `SHA256SUMS`, uploads checked by their first bytes.
 - NOT deployed. Step 3 (hosting, proposed: Modal) needs the user's explicit approval, as does anything that can cost money.
 
 ## 3. Important files
@@ -68,8 +70,9 @@ Present in the code but tested little or not on real footage:
 | `CLAUDE.md` | Short project rules: use the skill, reply in simple Burmese |
 | `README.md`, `MACOS_SETUP.md`, `TROUBLESHOOTING.md` | User guides |
 | `fonts/`, `data/burmese_words.txt.gz` | Noto fonts (OFL 1.1); word list from myWord (MIT). Keep their licence files |
+| `SECURITY_REVIEW.md`, `TEST_RESULTS.md` | V5 review with open risks; what was tested, and what was not |
 | `tests/` | Automatic tests: engine, website, Mac setup |
-| `mac/` | Easy Mac setup: `Setup.command`, `Guide.html` (Burmese), app text, start/stop script, pinned download lists per chip, `build_zip.py` |
+| `mac/` | Easy Mac setup: `Check-My-Mac.command`, `Setup.command`, `Guide.html` and `RECOVERY.html` (Burmese), app text, start/stop script, pinned download lists per chip, `build_zip.py` |
 | `setup.sh`, `requirements.txt` | Installation |
 | `raw/`, `music/`, `output/`, `work/` | Input videos, user's music, finished files, edit data |
 | `work/IMG_1161_final/plan.json` | The current edit. The most valuable file for this video |
@@ -86,7 +89,11 @@ Easy Mac setup (`mac/Setup.command`): everything goes into `~/VideoEditorWebsite
 No Homebrew, no administrator rights, no change of security settings. Every download has a sha256 in `mac/arm64` or
 `mac/x86_64` (the two caption packages: sha512 in `mac/package-lock.json`). `browser.txt` belongs to the Playwright version in
 `package.json`: change both together. Whisper is source text, so it has its own `whisper.lock` and is packed with the pinned setuptools.
-An app or folder that this setup did not make is never replaced. After an interruption, opening Setup again repairs what is missing.
+An app or folder that this setup did not make, or that another version made, is never changed (`.made-by-video-editor-setup` holds the version;
+raise `VERSION` in both `.command` files together). After an interruption, opening Setup again goes on from the last complete part.
+Once `.finished` exists, Setup only offers a new password. State files are explained at the end of `mac/RECOVERY.html`.
+`Check-My-Mac.command` must stay read-only: no here-documents (bash 3.2 writes them to a file), no python or git (they can start Apple's
+tool installer). Both `.command` files must keep their executable bit in the ZIP: V4 had lost it, so a double-click could not start it.
 onnxruntime sends usage reports to Microsoft by default on macOS and Linux; `support.py` and `mac/env.sh` switch that off
 (`ORT_DISABLE_TELEMETRY=1`). Keep it, and look for the same in every new package version. At home the website answers only to the
 names 127.0.0.1 and localhost. macOS 14 or newer (Playwright no longer supports 13). Intel Macs have no openai-whisper, because
@@ -159,8 +166,10 @@ models that are only there.
 ## 7. What comes next
 
 Phase 1 and website Steps 1 and 2 are complete. Wait for the user's approval before Step 3 (hosting).
-On 2026-12-24 the user decided NOT to run `Setup.command` or install anything on their Mac. Do not offer the Mac route again unless they ask.
-They asked for a private Modal plan instead: see `MODAL_PLAN.md`. Nothing is deployed, no account was touched. Every step in it needs their
+On 2026-12-25 the user reopened the Mac route and sent a "V4" ZIP (made from v2 in another tool: same engine and website, changed Setup, a
+preflight script). V5 was made here from this repository with V4's good ideas. NOTHING is installed on the Mac: wait for the user's approval, then
+one step at a time, first `Check-My-Mac.command` only.
+On 2026-12-24 they had asked for a private Modal plan instead, now paused: see `MODAL_PLAN.md`. Nothing is deployed, no account was touched. Every step in it needs their
 approval; Modal requires a payment method. The user is a complete beginner and asked for no Terminal, one step at a time in Burmese.
 Then: Step 4 real iPhone and Mac test with measured cost, Step 5 optional Claude API and more styles, Step 6 new checkpoint ZIP.
 Open items first:
@@ -169,14 +178,14 @@ Open items first:
 
 Suggestions by Claude, not requests from the user:
 3. Faster rendering
-4. (Mac test dropped, see above)
+4. First real Mac test of V5, after the user's approval
 5. Background music, if the user supplies music they may use
 6. A real test of horizontal format, a longer video and a second Burmese speaker
 
 ## 8. Instructions for a new Claude session
 
 1. Work in a clone of the repository above. The current video's files are only in the ZIPs the user holds. Keep
-   `ai-video-editor-mac.zip` (before the review), `ai-video-editor-website.zip`, `ai-video-editor-phase1.zip` and `ai-video-editor-checkpoint.zip` (before Phase 1) unchanged as fallbacks.
+   `ai-video-editor-mac.zip` (before the review), `ai-video-editor-mac-v2.zip`, `ai-video-editor-mac-v4-preflight.zip`, `ai-video-editor-website.zip`, `ai-video-editor-phase1.zip` and `ai-video-editor-checkpoint.zip` (before Phase 1) unchanged as fallbacks.
 2. Read this file, then `CLAUDE.md`, then `.claude/skills/edit-video/SKILL.md`. Read the skill file
    directly if it is not listed as a skill.
 3. Run `./setup.sh` from the project folder and confirm that it prints `READY` and `Setup OK`.

@@ -1,0 +1,47 @@
+# Security review of V5 (2026-12-25)
+
+Reviewed: every file of this package, by reading it and by the tests in `TEST_RESULTS.md`. The reviewer is the AI that also wrote most of
+it, so this is not an independent audit. **Passed checks do not prove that the package or the downloaded programs are free of malware.**
+
+## What was found and changed
+
+| Found | Seriousness | Now |
+|---|---|---|
+| V4 ZIP: no file was marked as a program, so a double-click on `Setup.command` could not start it | high (did not work) | Fixed. The packer refuses to build a ZIP without the mark |
+| V4: after an interruption, Setup refused its own unfinished folder, while its messages said "open it again" | high (dead end) | Fixed. It goes on from the last complete part |
+| V4: two different copies of Setup in one ZIP; a forgotten password could not be replaced | medium | Fixed |
+| Website: a text file renamed to `.mp4` could be a "list" that points the video reader to other video files | medium (login needed) | Fixed. The first bytes must be those of a real MP4, MOV, WebM, MKV or AVI |
+
+## Point by point
+
+- **Network requests.** Setup downloads from: conda.anaconda.org, pypi.org / files.pythonhosted.org, registry.npmjs.org, the browser address (storage.googleapis.com) in
+  `editor/mac/<chip>/browser.txt`, github.com and its release host, and on Apple chips openaipublic.azureedge.net later, only if a language other than
+  Burmese is used for the first time. Like every website, these see the internet address of the Mac. After that, editing needs no internet.
+  Videos, sound and captions are not sent anywhere. Usage reports of two components are switched off.
+- **Supply chain.** Every program has a fixed version and a fingerprint (sha256; the caption packages sha512), checked before use. No script from
+  the internet is run. npm install scripts are off. Whisper is built from its fingerprinted source text, which runs its `setup.py`.
+- **Files.** Written: only `~/VideoEditorWebsite` and `~/Applications/My Video Editor.app`. Another version's folder, a link, or a foreign app
+  stops Setup before anything is written. Deleted: only its own unfinished downloads. A finished installation is never replaced.
+- **Rights.** No `sudo`, no Mac password, no change to Gatekeeper, no removal of the quarantine mark, nothing that starts by itself at login.
+- **Password.** Typed into a hidden window, passed through a pipe, kept only as a salted scrypt value (file mode 0600). Not in the log or on a command line.
+  Five wrong tries lock the login for 15 minutes. The session cookie is HttpOnly and SameSite=strict.
+- **Website.** Listens on 127.0.0.1 only and refuses other host names. Everything except the login page needs the session. Changes need an extra
+  header, which stops other websites from sending them.
+- **Uploads.** MP4/MOV and three similar types; limits for size (2 GB), and length (10 minutes); first bytes checked, then read by ffprobe.
+- **Paths.** File names of the user are never used as paths. The server makes its own ids, and other ids are refused.
+- **Commands.** Programs are started with argument lists, never through a shell. The edit jobs get an environment without the password data.
+- **Temporary files and private videos.** They stay in `~/VideoEditorWebsite`, readable only by your Mac user. A video that is not opened for 7 days is deleted.
+- **Secrets.** The packer searches for keys, tokens and mail addresses, and packs only listed files. No videos are in the ZIP.
+
+## Risks that remain
+
+1. **Not signed or notarised by Apple.** macOS will warn, and that warning is right: Apple does not know this file. `SHA256SUMS` finds damage or a
+   changed file, but someone who changes the whole ZIP could also change that list. Take the ZIP only from the chat.
+2. **Trust in the makers** of about 45 Python packages, Node.js, FFmpeg, Playwright's browser and the AI models. A fingerprint proves "the same
+   file that was chosen", not "a harmless file".
+3. **One known advisory:** pillow 13.0.0, GHSA-rr9w-vmjp-9cg9, in its ImageMath part. This editor does not use that part. No fixed version was listed on 2026-12-25.
+4. **Video files are complicated.** A specially made video could attack FFmpeg. Only open videos you filmed or trust.
+5. **No updates by themselves.** Fixes for later problems need a new package.
+6. **Other programs running under your Mac user** can read the videos. They are encrypted on the disk only if FileVault is on.
+7. The connection inside the Mac is plain `http`. It does not leave the Mac.
+8. **Never run on a real Mac yet.** See `TEST_RESULTS.md`.

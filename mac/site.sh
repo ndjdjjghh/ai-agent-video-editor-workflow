@@ -13,7 +13,7 @@ case "$1" in
 start)
   if ! running; then
     [ -f "$BASE/data/password.json" ] || fail "တပ်ဆင်တာ မပြီးသေးပါ။ Setup ဖိုင်ကို ပြန်ဖွင့်ပါ။"
-    cd "$APP" && PORT=$(python mac/port.py) && [ -n "$PORT" ] || fail "Website ကို ဖွင့်လို့ မရပါ။ Setup ဖိုင်ကို ပြန်ဖွင့်ပါ။"
+    cd "$APP" && PORT=$(python mac/port.py) && [ -n "$PORT" ] || fail "Website ကို ဖွင့်လို့ မရပါ။ RECOVERY ဖိုင်ထဲက “တပ်ပြီးသား editor ပျက်သွားရင်” ကို ဖတ်ပါ။"
     PORT=$PORT nohup python "$APP/web/server.py" >"$LOG" 2>&1 </dev/null &
     PID=$!
     echo "$PID" >"$RUN/pid"; echo "$PORT" >"$RUN/port"

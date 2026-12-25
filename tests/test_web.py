@@ -191,6 +191,10 @@ class Upload(Site):
         self.assertEqual(r.status, 400)
         r = self.call("PUT", f"/api/projects/{p['id']}/data?offset=0", raw=b"not a video"[:10])
         self.assertEqual(r.status, 400); self.assertEqual(list((self.tmp / "raw").iterdir()), [])
+        # A text list that would point the video reader to another file, dressed up as a video
+        for text in (b"ffconcat version 1.0\nfile web_other.mp4\n", b"#EXTM3U\n#EXT-X-TARGETDURATION:9\n#EXTINF:9,\nfile:///etc/hosts\n"):
+            p = new(size=len(text)).json; r = self.call("PUT", f"/api/projects/{p['id']}/data?offset=0", raw=text)
+            self.assertEqual(r.status, 400); self.assertEqual(list((self.tmp / "raw").iterdir()), [])
         p = new(name="../../evil\x00.mp4").json; self.assertRegex(p["id"], r"^web_[0-9a-f]{12}$"); self.assertNotIn("/", p["name"])
 
 

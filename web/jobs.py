@@ -20,6 +20,9 @@ MAX_BYTES = int(float(os.environ.get("EDITOR_MAX_GB") or 2) * 1e9)
 JOB_HOURS = 3
 ID = re.compile(r"web_[0-9a-f]{12}")
 TYPES = {".mp4", ".mov", ".m4v", ".webm", ".mkv", ".avi", ".3gp"}
+# How a real video of these types begins. A text file that only calls itself .mp4 could be a list that points the video
+# reader to other files, so it is refused before anything opens it.
+STARTS = re.compile(rb"....(ftyp|moov|mdat|wide|free|skip|pnot)|\x1aE\xdf\xa3|RIFF....AVI ", re.S)
 FORMATS = {"auto", "vertical", "horizontal", "square", "original"}
 LANGS = {"my", "en", "th", "auto"}
 BUSY = {"queued", "analyzing", "rendering"}
@@ -170,7 +173,11 @@ class Store:
         """Look at the finished upload before any work is started."""
         from editor import probe
         from support import EditorError
+        with open(self.raw(p), "rb") as f:
+            start = f.read(12)
         try:
+            if not STARTS.match(start):
+                raise EditorError("The file is damaged, or it is not a video.")
             info = probe(self.raw(p))
         except EditorError as e:
             why = burmese_text(SAY, e.what, "ဒီ video ကို မဖတ်နိုင်ပါ။ တခြားဖိုင်နဲ့ စမ်းကြည့်ပါ။")
