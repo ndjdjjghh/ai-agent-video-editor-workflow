@@ -178,14 +178,14 @@ Open items first:
 
 Suggestions by Claude, not requests from the user:
 3. Faster rendering
-4. First real Mac test of V5 (use `ai-video-editor-mac-v5-reviewed-2.zip`: same V5 plus a guard in Setup against downloads that outlived a killed Setup, and a website that stops within seconds although an upload or a paused video hangs), after the user's approval
+4. First real Mac test of V5 (use `ai-video-editor-mac-v5-merged-reviewed.zip`: same V5 plus a guard in Setup against downloads that outlived a killed Setup, a website that stops within seconds although an upload or a paused video hangs, and a check of the speech model before every use), after the user's approval
 5. Background music, if the user supplies music they may use
 6. A real test of horizontal format, a longer video and a second Burmese speaker
 
 ## 8. Instructions for a new Claude session
 
 1. Work in a clone of the repository above. The current video's files are only in the ZIPs the user holds. Keep
-   `ai-video-editor-mac.zip` (before the review), `ai-video-editor-mac-v2.zip`, `ai-video-editor-mac-v4-preflight.zip`, `ai-video-editor-mac-v5-reviewed.zip`, `ai-video-editor-website.zip`, `ai-video-editor-phase1.zip` and `ai-video-editor-checkpoint.zip` (before Phase 1) unchanged as fallbacks.
+   `ai-video-editor-mac.zip` (before the review), `ai-video-editor-mac-v2.zip`, `ai-video-editor-mac-v4-preflight.zip`, `ai-video-editor-mac-v5-reviewed.zip`, `ai-video-editor-mac-v5-reviewed-2.zip`, `ai-video-editor-website.zip`, `ai-video-editor-phase1.zip` and `ai-video-editor-checkpoint.zip` (before Phase 1) unchanged as fallbacks.
 2. Read this file, then `CLAUDE.md`, then `.claude/skills/edit-video/SKILL.md`. Read the skill file
    directly if it is not listed as a skill.
 3. Run `./setup.sh` from the project folder and confirm that it prints `READY` and `Setup OK`.

@@ -152,6 +152,7 @@ def model_part(r, full):
              for k, m in MODELS.items()]
     items += [("Person cut-out model", RVM_FILE, RVM_SIZE, RVM_SHA, RVM_SIZE, True),
               ("Whisper model (other languages)", CACHE / "whisper" / "large-v3-turbo.pt", None, None, 1.62e9, False)]
+    letters = {model_dir(k): m["tokens_sha"] for k, m in MODELS.items()}
     for name, f, size, sha, dl, main in items:
         if not f.exists():
             note = f"not downloaded yet; about {dl / 1e6:.0f} MB, once, the first time it is needed"
@@ -159,6 +160,8 @@ def model_part(r, full):
             else: say(f"  · Optional    {name} - {note}")
         elif (size and f.stat().st_size != size) or (full and sha and sha256(f) != sha):
             r.add(MISSING, name, "the file is damaged", f"Delete {f} and run the editor again; it downloads a new copy.")
+        elif letters.get(f.parent) and not ((t := f.parent / "tokens.txt").is_file() and sha256(t) == letters[f.parent]):
+            r.add(MISSING, name, "its letter list (tokens.txt) is missing or changed", "Run the editor again; it downloads a new copy.")
         else:
             r.add(INSTALLED, name, "contents verified" if full and sha else "")
 

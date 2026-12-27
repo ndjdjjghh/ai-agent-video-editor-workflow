@@ -180,7 +180,9 @@ def download(url, dest, digest, size, what, tries=4):
     """Fetch to a .part file, continue after a dropped connection, and accept only the exact known file."""
     dest = Path(dest); dest.parent.mkdir(parents=True, exist_ok=True)
     if dest.exists():
-        return dest
+        if sha256(dest) == digest:
+            return dest
+        log(f"{dest} is damaged; fetching it again"); dest.unlink()
     part = dest.with_name(dest.name + ".part")
     need_space(dest.parent, size / 1e9 * 1.1 + .2, what)
     say(f"Downloading {what} ({size / 1e6:.0f} MB, first time only)...")

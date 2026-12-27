@@ -1,4 +1,4 @@
-# Test results of V5 (2026-12-25)
+# Test results of V5 (2026-12-25, merged candidate 2026-12-27)
 
 PASS = really run, and it worked. FAIL = run, and it failed. NOT TESTED = could not be checked here.
 Everything ran on a Linux computer in the cloud. "Pretend Mac" means: Apple's old bash 3.2, stand-ins for the Mac's own commands and
@@ -26,6 +26,22 @@ The whole website suite takes 32 to 38 seconds here, one test 1 to 9 seconds. No
 | Website stopped while an upload is half finished or a download stands still: ends in about 2 seconds, and a running editing job ends too | PASS (FAIL before: it waited until the browser let go. Fixed in `web/server.py`) |
 | Website tests ended by force: nothing of theirs keeps running or keeps the caller waiting | PASS (FAIL before: the test's website stayed. Fixed in `tests/test_web.py`) |
 | Website suite with uvicorn 0.58.0, the version that Setup installs | PASS |
+
+## Merged candidate (2026-12-27)
+
+The candidate ZIP equals `v5-reviewed-2` except for a new check of the Burmese speech model, its test and two reports. Its idea is kept. Each weakness below was
+shown with the candidate's own code first, then fixed. It also held 16 compiled `.pyc` files (they matched their source); this package has none.
+
+| Test | Result |
+|---|---|
+| All 76 automatic tests, one by one, each with its own time limit: engine 34, website 17, Mac 19, model 6. No skip, no timeout | PASS |
+| Fingerprint of `tokens.txt` for both models, taken from the makers' archives, whose own fingerprint was right | PASS |
+| `tokens.txt` changed together with the note beside it: noticed | PASS (FAIL in the candidate: accepted). The right value is now written in `burmese.py`, and no note is needed |
+| A damaged archive left on the disk: fetched again | PASS (FAIL in the candidate: every start failed). Fixed in `support.py` |
+| The smaller model, used when the large one is missing, is checked too | PASS (FAIL in the candidate: a changed one was opened) |
+| Good files and no internet: nothing is deleted | PASS (FAIL in the candidate: a good older model was deleted) |
+| Real small model: killed while unpacking; one letter of `tokens.txt` changed; one byte of the model changed; half an archive left | PASS, repaired each time |
+| Whole website with the internet cut off: login, upload, Burmese captions, preview, MP4 download. Every connection of the program was recorded | PASS, no outside address was tried |
 
 ## Where the programs come from (Apple chip lists, compared on 2026-12-25)
 
@@ -84,7 +100,7 @@ Test material: a drawn test picture with public recorded Burmese sentences (FLEU
 - Safari, and Google Chrome on a Mac
 - Speed and heat on a MacBook Pro M1
 - Intel Macs
-- The speech model's fingerprint against a list published by its maker (GitHub's list could not be reached from here)
+- The speech models' fingerprints against a list published by their maker
 - Loss of power in the middle of writing to the disk
 - The Whisper package inside this Setup (needed only for languages other than Burmese)
 - The person cut-out and face effects in this round, because the test picture has no person (the engine is unchanged; its automatic tests pass)

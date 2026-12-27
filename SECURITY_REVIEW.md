@@ -40,7 +40,7 @@ All 12 lines with `rm` were read. Each one names a fixed place inside `VideoEdit
 folder of `/`, with a space, or a linked folder is refused, and a link is removed as a link, never followed. What can be deleted: unfinished copies (`app.new`,
 `browsers.new`, `tools/node.new`, `app-new.*`), used-up downloads (`tools/pack-*`, `*.part`, two archives), its own number file, and `tools/env` only
 with the mark `.env-unfinished`. Never deleted by Setup: `data`, `models`, `logs`, videos, an older `app` (kept as `app-before-*`).
-`models.py` replaces a model only if its fingerprint is wrong. The website itself deletes videos on your click, or 7 days after they were last opened.
+A model is replaced only if its fingerprint is wrong. The Burmese model and its `tokens.txt` are checked every time they are used. The website itself deletes videos on your click, or 7 days after they were last opened.
 
 ## Risks that remain
 

@@ -8,16 +8,18 @@ from functools import lru_cache
 
 import numpy as np
 
-from support import CACHE, ROOT, EditorError, download, log, memory_gb, run, say
+from support import CACHE, ROOT, EditorError, download, log, memory_gb, run, say, sha256
 
 HOST = "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/"
 MODELS = {                                    # Meta's Omnilingual speech models (Apache 2.0)
     "large": {"name": "sherpa-onnx-omnilingual-asr-1600-languages-1B-ctc-v2-int8-2026-02-05", "size": 787296506,
               "sha": "f4deae6e6cbf4ca785b89eaa3836156581208bf977ea2e6d7ae84d7efcfc3a40", "model_size": 1032239439,
-              "model_sha": "8af72da192fc2c8567c328d4f8059bdf47f182a0369077893c295ef39740c637"},
+              "model_sha": "8af72da192fc2c8567c328d4f8059bdf47f182a0369077893c295ef39740c637",
+              "tokens_sha": "7d99997ef207ff14c2cfe825f2aa037528ea250113cc3c6392bfe49326884ba6"},
     "small": {"name": "sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-2025-11-12", "size": 292571207,
               "sha": "cdcd0559c7c73efed54209a926e321afc914d046c5fdbf3665f00dc78180e5ed", "model_size": 365352120,
-              "model_sha": "e7c4e54ee4c4c47829cc6667d5d00ed8ea7bef1dcfeef0fce766f77752a2726c"}}
+              "model_sha": "e7c4e54ee4c4c47829cc6667d5d00ed8ea7bef1dcfeef0fce766f77752a2726c",
+              "tokens_sha": "a7a044c52cb29cbe8b0dc1953e92cefd4ca16b0ed968177b6beab21f9a7d0b31"}}
 SURE = .8                                     # below this a quarter or more of the letters are wrong: keep them and ask for a check
 FRAME = .02                                   # the model answers 50 times per second
 MY = r"\u1000-\u109f"
@@ -131,15 +133,22 @@ def model_dir(kind):
     return CACHE / "omnilingual" / MODELS[kind]["name"]
 
 
+def model_verified(kind, d=None):
+    """Both files are exactly the known ones. A right size alone proves nothing."""
+    m, d = MODELS[kind], d or model_dir(kind)
+    f, t = d / "model.int8.onnx", d / "tokens.txt"
+    return (t.is_file() and sha256(t) == m["tokens_sha"]
+            and f.is_file() and f.stat().st_size == m["model_size"] and sha256(f) == m["model_sha"])
+
+
 def get_model(kind):
-    """Download once, unpack to a temporary folder, and use it only when complete."""
+    """Download once, unpack to a temporary folder, and use it only when it is complete and exactly the known one."""
     m, d = MODELS[kind], model_dir(kind)
-    f = d / "model.int8.onnx"
-    if f.exists() and f.stat().st_size == m["model_size"] and (d / "tokens.txt").exists():
+    if model_verified(kind):
         return d
     import shutil, tarfile
     if d.exists():
-        log(f"{d} is incomplete; fetching it again"); shutil.rmtree(d)
+        log(f"{d} is incomplete or changed; fetching it again")
     pack = download(f"{HOST}{m['name']}.tar.bz2", d.parent / f"{kind}.tar.bz2", m["sha"], m["size"], "the Burmese speech model")
     say("Unpacking the Burmese speech model...")
     tmp = d.parent / f"unpack-{kind}"; shutil.rmtree(tmp, ignore_errors=True); tmp.mkdir()
@@ -149,6 +158,10 @@ def get_model(kind):
                 src = t.extractfile(f"{m['name']}/{x}")
                 with open(tmp / x, "wb") as out:
                     shutil.copyfileobj(src, out, 1 << 20)
+        if not model_verified(kind, tmp):
+            raise EditorError("The Burmese speech model is damaged after unpacking.", "Check the free disk space, then run the same command again.")
+        if d.exists():
+            shutil.rmtree(d)                  # only now that its replacement is ready
         tmp.rename(d)
     except OSError as e:
         raise EditorError("The Burmese speech model could not be unpacked.", "Check that there is 2 GB of free disk space, then run the same command again.", repr(e)) from None
@@ -166,7 +179,7 @@ class Hearing:
         try:
             d = get_model(kind)
         except EditorError:
-            if kind == "small" or not (model_dir("small") / "tokens.txt").exists():
+            if kind == "small" or not model_verified("small"):
                 raise
             say("WARNING: the better Burmese model is not available; using the smaller one that is already here.")
             d = model_dir("small")
