@@ -31,7 +31,10 @@ script at installation; it refreshes a list inside the program folder.
 
 Not verified, so still a risk:
 
-- Known weaknesses of the 104 conda programs (FFmpeg's helpers, Node.js and so on): the public list (osv.dev) could not be reached from here. For the Python and npm packages it was checked: see risk 3.
+- Known weaknesses of the 104 conda programs, looked up on osv.dev (this paragraph is newer than the one in `ai-video-editor-mac-v5-audited.zip`). The lists know 52 of them; for
+  the other 52, mostly fonts and small helpers, nothing can be said. Open entries exist for Python 3.13.18, SQLite 3.55.0, Expat 2.11.0, libxml2 2.15.4, zlib 1.3.2 and
+  dbus 1.16.2. No newer conda build with a fix existed on 2026-12-28. The editor's own code does not call SQLite, XML or dbus; whether a part of another program could be reached
+  through a specially made video was not proven. None was listed for Node.js 22.24.0, OpenSSL or FFmpeg (for FFmpeg the lists are weak).
 - The browser that draws captions is Chrome 153; the current one is 159. Newer versions fix weaknesses. Here it opens only the editor's own caption page with
   your caption text, never a website, but Playwright starts it without Chrome's own sandbox.
 - macOS puts no quarantine mark on files that Setup's own tools download, so Gatekeeper does not ask about them. Setup removes no mark. The installer (micromamba) and the
