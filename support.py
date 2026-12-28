@@ -191,7 +191,7 @@ def download(url, dest, digest, size, what, tries=4):
         if k:
             time.sleep(2 ** k); say(f"  Trying again ({k + 1} of {tries})...")
         try:
-            p = subprocess.run(["curl", "-sSfL", "--connect-timeout", "20", "--speed-limit", "1000", "--speed-time", "60",
+            p = subprocess.run(["curl", "-q", "-sSfL", "--proto", "=" + url.split(":")[0], "--connect-timeout", "20", "--speed-limit", "1000", "--speed-time", "60",
                                 "-C", "-", "-o", str(part), url], capture_output=True, text=True, errors="replace")
         except FileNotFoundError:
             raise EditorError("The program 'curl' is not installed.", SETUP) from None

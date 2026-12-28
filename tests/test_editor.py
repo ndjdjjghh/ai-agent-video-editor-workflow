@@ -158,6 +158,8 @@ class Downloads(unittest.TestCase):
         class H(http.server.BaseHTTPRequestHandler):
             def do_GET(h):
                 me.hits += 1
+                if h.path == "/moved":
+                    h.send_response(302); h.send_header("Location", "https" + me.url[4:]); h.end_headers(); return
                 a = int(re.search(r"\d+", h.headers.get("Range", "0"))[0])
                 h.send_response(206 if a else 200)
                 h.send_header("Content-Length", str(len(me.data) - a)); h.send_header("Content-Range", f"bytes {a}-{len(me.data) - 1}/{len(me.data)}")
@@ -179,6 +181,13 @@ class Downloads(unittest.TestCase):
         import hashlib, support
         f = support.download(self.url, self.dir / "f", hashlib.sha256(self.data).hexdigest(), len(self.data), "test file")
         self.assertEqual(f.read_bytes(), self.data); self.assertEqual(self.hits, 3)
+
+    def test_a_redirect_cannot_change_https_to_something_else(self):
+        """Checked from http to https, because this server has no certificate; the rule is the same: only the scheme of the address itself."""
+        import support
+        with self.assertRaises(support.EditorError) as e:
+            support.download(self.url[:-1] + "moved", self.dir / "f", "0" * 64, len(self.data), "test file", tries=1)
+        self.assertIn("not supported or disabled", e.exception.detail); self.assertEqual(self.hits, 1)
 
     def test_wrong_file_is_refused(self):
         import support

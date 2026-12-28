@@ -58,7 +58,7 @@ class Files(unittest.TestCase):
         self.assertEqual(set(re.findall(r">+\s*([^\s;)&]+)", re.sub(r'"[^"]*"', '""', code))), {"/dev/null"}, "it writes to no file")
         self.assertNotIn("<<", code, "bash 3.2 keeps such text in a temporary file")
         for line in re.findall(r".*\bcurl .*https.*", code):
-            self.assertIn("curl -sI ", line, "headers only")
+            self.assertIn("curl -q -sI ", line, "headers only")
 
     def test_no_usage_reports(self):
         env = {k: v for k, v in os.environ.items() if k != "ORT_DISABLE_TELEMETRY"}
@@ -102,7 +102,7 @@ FAKES = {
     # plays the user: Install, a password twice
     "osascript": 'for a; do last2=$last; last=$a; done; case "$*" in *"Cancel|Install"*) echo ${ANSWER:-Install};; *"Cancel|New password"*) echo "New password";;'
                  ' *"New password|Keep"*) echo Keep;; *"|"*) ;; *) echo "$*" | grep -q OK || echo "zebra-Quartz-4417";; esac; echo "$*" >>"$FAKE/windows"',
-    "curl": 'echo "$*" >>"$FAKE/curl"; [ -z "$OFFLINE" ] || exit 6; case "$1" in -sI) echo 200; exit;; esac; [ "$FAIL" != curl ] || exit 18\n'
+    "curl": 'echo "$*" >>"$FAKE/curl"; [ -z "$OFFLINE" ] || exit 6; case "$2" in -sI) echo 200; exit;; esac; [ "$FAIL" != curl ] || exit 18\n'
             'while [ $# -gt 0 ]; do [ "$1" != -o ] || out=$2; url=$1; shift; done; cp "$FAKE/files/${url##*/}" "$out"',
 }
 MAMBA = r"""#!/bin/sh
@@ -176,7 +176,7 @@ class Setup(unittest.TestCase):
 
     def test_check_on_a_good_mac(self):
         r = self.check(); self.assertEqual(r.returncode, 0, r.stdout + r.stderr); self.assertIn("RESULT: PASS", r.stdout); self.assertEqual(r.stderr, "")
-        self.assertIn("NOT VERIFIED", r.stdout); self.assertTrue(all(x.startswith("-sI ") for x in (self.fake / "curl").read_text().splitlines()))
+        self.assertIn("NOT VERIFIED", r.stdout); self.assertTrue(all(x.startswith("-q -sI ") for x in (self.fake / "curl").read_text().splitlines()))
         self.assertIn("PASS", (self.fake / "windows").read_text())
 
     def test_check_finds_problems(self):
@@ -187,6 +187,47 @@ class Setup(unittest.TestCase):
         f = self.pack / "editor/editor.py"; old = f.read_bytes(); self.addCleanup(f.write_bytes, old); f.write_bytes(old + b"#")
         r = self.check(); self.assertRegex(r.stdout, "FAIL .*damaged"); self.assertEqual(r.returncode, 1)
         self.assertNotEqual(self.install().returncode, 0); self.assertFalse(self.base.exists(), "a changed package must not be installed")
+
+    def test_check_finds_files_that_were_not_packed(self):
+        """Setup copies the whole editor folder, and Python would run an added json.py."""
+        f = self.pack / "editor/support.py"; old = f.read_bytes(); away = self.home.parent / "away.py"; away.write_bytes(old)
+        def added(): (self.pack / "editor/json.py").write_text("")
+        def hidden(): (self.pack / "editor/web/.x").write_text("")
+        def link(): f.unlink(); f.symlink_to(away)
+        def folder(): (self.pack / "editor/lib").symlink_to(self.home.parent)
+        def back():
+            for x in ("json.py", "web/.x", "lib"): (self.pack / "editor" / x).unlink(missing_ok=True)
+            f.unlink(); f.write_bytes(old)
+        self.addCleanup(back)
+        for make in (added, hidden, link, folder):
+            with self.subTest(make.__name__):
+                make(); r = self.check(); self.assertRegex(r.stdout, "(?m)^  FAIL .*was not packed"); self.assertEqual(r.returncode, 1)
+                self.assertNotEqual(self.install().returncode, 0); self.assertFalse(self.base.exists()); back()
+        self.addCleanup((self.pack / "editor/.DS_Store").unlink); (self.pack / "editor/.DS_Store").write_text("Finder makes this")
+        self.assertEqual(self.check().returncode, 0)
+
+    def test_links_inside_an_unfinished_setup_are_not_followed(self):
+        for name in ("tools/installer.tar.bz2", "tools/env", "tools/.done", "logs/x.log", "data/password.json", "app.new"):
+            with self.subTest(name):
+                self.setUp(); self.install(FAIL="curl"); mine = self.home / "mine"; mine.mkdir(); (mine / "a.mp4").write_text("mine")
+                (self.base / name).unlink(missing_ok=True); (self.base / name).symlink_to(mine); before = self.look()
+                r = self.install(); self.assertEqual(r.returncode, 1); self.assertIn("is a link", r.stdout); self.assertEqual(self.look(), before)
+
+    def test_personal_settings_cannot_move_the_installation(self):
+        out = str(self.home / "elsewhere")
+        bad = ("PIP_TARGET", "PIP_PREFIX", "PIP_LOG", "pip_index_url", "npm_config_prefix", "NPM_CONFIG_CACHE", "CONDA_PKGS_DIRS", "MAMBA_ROOT_PREFIX", "PYTHONPATH",
+               "PYTHONPYCACHEPREFIX", "NODE_OPTIONS", "PLAYWRIGHT_DOWNLOAD_HOST", "BASH_ENV")
+        keep = {"PIP_CERT": "/c.pem", "NODE_EXTRA_CA_CERTS": "/c.pem", "HTTPS_PROXY": "http://proxy:1"}
+        r = subprocess.run([os.environ.get("TEST_BASH", "/bin/bash"), "-c", f'. "{MAC}/env.sh"; env'], capture_output=True, text=True,
+                           env={"HOME": str(self.home), "PATH": "/usr/bin:/bin", **dict.fromkeys(bad, out), **keep})
+        got = dict(x.split("=", 1) for x in r.stdout.splitlines() if "=" in x)
+        self.assertEqual({k for k, v in got.items() if v == out}, set()); self.assertEqual({k: got.get(k) for k in keep}, keep); self.assertEqual(got["PYTHONNOUSERSITE"], "1")
+        code = (MAC / "Setup.command").read_text(encoding="utf-8")
+        for tool in ("micromamba\" create", "python -m pip install", "npm ci"):
+            self.assertRegex(code, rf'(?m)^.*HOME="\$T/pack-home".*{re.escape(tool)}', "an empty home: no .netrc, .npmrc, .condarc")
+        for f in (ROOT / "support.py", *SCRIPTS):
+            for line in re.findall(r"(?m)^(?!\s*#).*\bcurl\W+-.*", f.read_text(encoding="utf-8")):
+                self.assertRegex(line, r'curl\W+-q\b', f"{f.name}: ~/.curlrc must not matter")
 
     def test_things_of_the_user_are_never_touched(self):
         def folder(): self.base.mkdir(); (self.base / "my.mp4").write_text("mine")

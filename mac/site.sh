@@ -7,7 +7,7 @@ fail() { echo "$*" >&2; exit 1; }
 PID=$(cat "$RUN/pid" 2>/dev/null); PORT=$(cat "$RUN/port" 2>/dev/null)
 # After a restart of the Mac the old number can belong to another program: check that it is ours
 running() { case "$PID" in ''|*[!0-9]*) return 1;; esac; ps -p "$PID" -o command= 2>/dev/null | grep -qF "$APP/web/server.py"; }
-answers() { curl -s --noproxy '*' -m 5 "http://127.0.0.1:$PORT/" 2>/dev/null | grep -q 'src="/app.js"'; }
+answers() { curl -q -s --noproxy '*' -m 5 "http://127.0.0.1:$PORT/" 2>/dev/null | grep -q 'src="/app.js"'; }
 
 case "$1" in
 start)

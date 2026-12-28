@@ -73,8 +73,8 @@ LOGFILE="setup-$(date +%Y%m%d-%H%M%S).log"; LOG="$BASE/logs/$LOGFILE"
 if [ -e "$BASE" ] && [ -n "$(ls -A "$BASE" 2>&1)" ] && [ "$(cat "$MARK" 2>/dev/null)" != "$VERSION" ]; then      # an empty folder is fine
   stop "VideoEditorWebsite ဆိုတဲ့ folder တစ်ခု ရှိနှင့်နေပါတယ်။ ဒီ Setup က လုပ်ထားတာ မဟုတ်လို့ မထိပါ။ ဘာမှ မပြောင်းရသေးပါ။" "$BASE exists and was not made by this version. It was not touched."
 fi
-for d in app bin browsers data logs models node_modules run tools; do
-  [ ! -L "$BASE/$d" ] || stop "VideoEditorWebsite ထဲမှာ link တစ်ခု ရှိနေလို့ ဆက်မလုပ်ပါ။" "$BASE/$d is a link. Nothing was changed."
+for d in "$BASE"/* "$BASE"/.[a-z]* "$BASE"/tools/* "$BASE"/tools/.[a-z]* "$BASE"/logs/* "$BASE"/data/*; do
+  [ ! -L "$d" ] || stop "VideoEditorWebsite ထဲမှာ link တစ်ခု ရှိနေလို့ ဆက်မလုပ်ပါ။" "$d is a link. Nothing was changed."
 done
 APPDIR="$HOME/Applications"; APPFILE="$APPDIR/$TITLE.app"
 # An app is never replaced. One that shows, by its own program text, that this setup made it is kept and used
@@ -137,7 +137,7 @@ net() { stop "$1 ကို မတပ်နိုင်ခဲ့ပါ။ အင�
 ခဏခဏ ဖြစ်နေရင် ဒီဖိုင်ကို ပို့ပေးပါ: VideoEditorWebsite > logs > ${LOGFILE}" "Failed: $1. Details: $LOG"; }
 
 same() { [ "$(shasum -a 256 "$2" 2>/dev/null | cut -d' ' -f1)" = "$1" ]; }
-get() { curl -fL --retry 3 --connect-timeout 20 --speed-limit 1000 --speed-time 60 --proto '=https' --progress-bar "$@"; }
+get() { curl -q -fL --retry 3 --connect-timeout 20 --speed-limit 1000 --speed-time 60 --proto '=https' --progress-bar "$@"; }
 fetch() { # address, fingerprint, file. Continues a broken download; only the exact known file gets its real name
   same "$2" "$3" && return
   if ! same "$2" "$3.part"; then
@@ -173,6 +173,7 @@ if ! same_app; then
   mv "$BASE/app.new" "$BASE/app" || stop "ဖိုင်တွေ ကူးလို့ မရပါ။" "Copying failed. Details: $LOG"
 fi
 LOCK="$BASE/app/mac/$CHIP"
+mkdir -p "$T/pack-home"
 
 if ! have_env; then
   PACK="$T/installer.tar.bz2"
@@ -186,11 +187,11 @@ if ! have_env; then
   read -r URL SHA <"$LOCK/installer.txt"
   fetch "$URL" "$SHA" "$PACK" || net "Python"
   tar -xjf "$PACK" -C "$T" bin/micromamba >>"$LOG" 2>&1 || net "Python"
-  # It gets a home of its own, so that it writes nothing outside this folder
+  # The three installers get an empty home of their own: they write nothing outside this folder and read no personal settings or logins
   HOME="$T/pack-home" MAMBA_ROOT_PREFIX="$T/pack-cache" "$T/bin/micromamba" create -y --no-rc -p "$ENV" -f "$LOCK/tools.lock" >>"$LOG" 2>&1 || net "Python"
 
   say "[3/6] Editing and website packages (a few minutes)"
-  packs() { PIP_CONFIG_FILE=/dev/null python -m pip install --disable-pip-version-check --cache-dir "$T/pack-pip" --no-input --require-hashes --progress-bar off "$@" >>"$LOG" 2>&1; }
+  packs() { HOME="$T/pack-home" PIP_CONFIG_FILE=/dev/null python -m pip install --disable-pip-version-check --cache-dir "$T/pack-pip" --no-input --require-hashes --progress-bar off "$@" >>"$LOG" 2>&1; }
   packs --only-binary :all: -r "$LOCK/python.lock" || net "AI packages"
   # Whisper exists only as source text. It is packed here with the setuptools that was checked above, not with a freshly fetched one
   [ ! -f "$LOCK/whisper.lock" ] || packs --no-deps --no-build-isolation -r "$LOCK/whisper.lock" || net "Whisper"
@@ -206,7 +207,7 @@ say "[4/6] Caption drawing browser (about 100 MB)"
 if ! have_node; then
   rm -rf "${BASE:?}/tools/node.new"
   mkdir "$T/node.new" && cp "$BASE/app/mac/package.json" "$BASE/app/mac/package-lock.json" "$T/node.new/" &&
-    (cd "$T/node.new" && npm_config_cache="$T/pack-npm" npm_config_userconfig=/dev/null npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1) &&
+    (cd "$T/node.new" && HOME="$T/pack-home" npm_config_cache="$T/pack-npm" npm_config_userconfig=/dev/null npm ci --ignore-scripts --no-audit --no-fund >>"$LOG" 2>&1) &&
     [ ! -e "$BASE/node_modules" ] && mv "$T/node.new/node_modules" "$BASE/node_modules" || net "စာတန်းဆွဲတဲ့ browser"
 fi
 if ! have_browser; then

@@ -1,6 +1,6 @@
 # Setup on a Mac (Apple Silicon: M1 or newer)
 
-> For the website, the easy way is `ai-video-editor-mac-v5-merged-reviewed.zip`: double-click `Check-My-Mac.command` (only looks), then `Setup.command`, no commands to type. See `mac/Guide.html`.
+> For the website, the easy way is `ai-video-editor-mac-v5-audited.zip`: double-click `Check-My-Mac.command` (only looks), then `Setup.command`, no commands to type. See `mac/Guide.html`.
 > This page is the older way with Terminal and Homebrew.
 
 > **NOT TESTED on a real Mac.** This was built on Linux, where no Mac was available. The Mac steps in `setup.sh`

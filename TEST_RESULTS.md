@@ -1,4 +1,4 @@
-# Test results of V5 (2026-12-25, merged candidate 2026-12-27)
+# Test results of V5 (2026-12-25, merged candidate 2026-12-27, installation audit 2026-12-28)
 
 PASS = really run, and it worked. FAIL = run, and it failed. NOT TESTED = could not be checked here.
 Everything ran on a Linux computer in the cloud. "Pretend Mac" means: Apple's old bash 3.2, stand-ins for the Mac's own commands and
@@ -10,9 +10,9 @@ windows, and the Linux versions of the same programs. **That is not a test on a 
 |---|---|
 | Shell syntax, in the current bash and in bash 3.2 | PASS |
 | Python syntax | PASS |
-| Editing engine, 34 tests | PASS |
+| Editing engine, 35 tests; Burmese model, 6 tests | PASS |
 | Website and its security, 17 tests; also each test by itself, with a limit of 60 seconds | PASS |
-| Mac package, check and Setup, 19 tests (the 8 dry-run tests also in bash 3.2) | PASS |
+| Mac package, check and Setup, 22 tests (the 11 dry-run tests also in bash 3.2) | PASS |
 
 The dry-run tests cover: check on a good Mac and with each problem; the check changes no file; Cancel changes nothing; folders, links and apps
 of others stay untouched; a changed package is refused; six kinds of failure, each followed by a successful second try; opening a finished Setup again.
@@ -26,6 +26,16 @@ The whole website suite takes 32 to 38 seconds here, one test 1 to 9 seconds. No
 | Website stopped while an upload is half finished or a download stands still: ends in about 2 seconds, and a running editing job ends too | PASS (FAIL before: it waited until the browser let go. Fixed in `web/server.py`) |
 | Website tests ended by force: nothing of theirs keeps running or keeps the caller waiting | PASS (FAIL before: the test's website stayed. Fixed in `tests/test_web.py`) |
 | Website suite with uvicorn 0.58.0, the version that Setup installs | PASS |
+
+## Installation audit (2026-12-28)
+
+| Test | Result |
+|---|---|
+| All 80 automatic tests, one by one, each with its own time limit: engine 35, website 17, Mac 22, model 6 | 80 PASS, 0 FAIL, 0 SKIP |
+| The 4 new tests against the older scripts | FAIL, as they should: they show the old faults |
+| 153 downloads for Apple chips: fingerprints, and every entry of the archives looked at | PASS |
+| Whole Setup on the pretend Mac with hostile settings for pip, npm, conda, curl and Python, stopped by force in step 3 and opened again | PASS: finished, nothing of Setup's written outside its two places, own file untouched, password not in logs or data |
+| Website from that installation in Chromium: login, upload, Burmese captions, preview, MP4 download; disguised file refused | PASS |
 
 ## Merged candidate (2026-12-27)
 

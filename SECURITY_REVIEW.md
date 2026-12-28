@@ -1,4 +1,4 @@
-# Security review of V5 (2026-12-25)
+# Security review of V5 (2026-12-25, installation audit 2026-12-28)
 
 Reviewed: every file of this package, by reading it and by the tests in `TEST_RESULTS.md`. The reviewer is the AI that also wrote most of
 it, so this is not an independent audit. **Passed checks do not prove that the package or the downloaded programs are free of malware.**
@@ -13,6 +13,30 @@ it, so this is not an independent audit. **Passed checks do not prove that the p
 | V5, second review: when Setup was ended by force, a download it had started could go on alone. A Setup opened again would have deleted and rebuilt the same folder under it | medium (rare; only the editor's own program folder, no files of yours) | Fixed. Setup stops with a message until that download has ended |
 | Website: a text file renamed to `.mp4` could be a "list" that points the video reader to other video files | medium (login needed) | Fixed. The first bytes must be those of a real MP4, MOV, WebM, MKV or AVI |
 
+## Installation audit (2026-12-28)
+
+Confirmed: each was shown on the pretend Mac first, then fixed, and has an automatic test that fails with the older package.
+
+| Confirmed | Seriousness | Now |
+|---|---|---|
+| Personal settings for pip, npm, conda or Python (`PIP_TARGET`, `CONDA_PKGS_DIRS`, `.npmrc`...) could make Setup write outside its folder or fail. Fingerprints were still checked | low: only on a Mac that has such settings | Fixed. Setup drops them and gives these tools an empty home, so saved logins (`.netrc`) are not read either |
+| `~/.curlrc` could switch off the check of the secure connection or write a trace file. Fingerprints were still checked | low | Fixed (`curl -q`) |
+| Check and Setup called the package complete although the `editor` folder held an extra file or a link. Python would run an added `editor/json.py` | low to medium: somebody must first change the unpacked folder | Fixed. Both stop. Somebody who can change that folder could also change the check itself |
+| A link planted inside an unfinished `VideoEditorWebsite/tools` made a download land in the linked folder. Nothing there was deleted | low: that folder is open only to your own Mac user | Fixed. Setup stops at such a link |
+| A download of an AI model would have followed a redirect to an unprotected `http` address. The fingerprint was still checked | low | Fixed |
+
+Checked without a finding: all 153 files that Setup downloads for Apple chips (104 conda, 44 Python, the installer, the browser, 2 npm, Whisper) equal their
+fingerprints; none of their 35,636 entries leads outside its folder, and none is a device or has special rights. One package (gdk-pixbuf) runs a small
+script at installation; it refreshes a list inside the program folder.
+
+Not verified, so still a risk:
+
+- Known weaknesses of the 104 conda programs (FFmpeg's helpers, Node.js and so on): the public list (osv.dev) could not be reached from here. For the Python and npm packages it was checked: see risk 3.
+- The browser that draws captions is Chrome 153; the current one is 159. Newer versions fix weaknesses. Here it opens only the editor's own caption page with
+  your caption text, never a website, but Playwright starts it without Chrome's own sandbox.
+- macOS puts no quarantine mark on files that Setup's own tools download, so Gatekeeper does not ask about them. Setup removes no mark. The installer (micromamba) and the
+  caption browser carry only an "ad-hoc" signature, without a maker's name. For these only the fingerprint tells that they are the chosen files.
+
 ## Point by point
 
 - **Network requests.** Setup downloads from: conda.anaconda.org, pypi.org / files.pythonhosted.org, registry.npmjs.org, the browser address (storage.googleapis.com) in
@@ -20,7 +44,7 @@ it, so this is not an independent audit. **Passed checks do not prove that the p
   Burmese is used for the first time. Like every website, these see the internet address of the Mac. After that, editing needs no internet.
   Videos, sound and captions are not sent anywhere. Usage reports of two components are switched off.
 - **Supply chain.** Every program has a fixed version and a fingerprint (sha256; the caption packages sha512), checked before use. No script from
-  the internet is run. npm install scripts are off. Whisper is built from its fingerprinted source text, which runs its `setup.py`.
+  the internet is run. npm install scripts are off. Whisper is built from its fingerprinted source text, which runs its own build step.
 - **Files.** Written: only `~/VideoEditorWebsite` and `~/Applications/My Video Editor.app`. Another version's folder, a link, or a foreign app
   stops Setup before anything is written. Deleted: only its own unfinished downloads. A finished installation is never replaced.
 - **Rights.** No `sudo`, no Mac password, no change to Gatekeeper, no removal of the quarantine mark, nothing that starts by itself at login.

@@ -49,11 +49,16 @@ if [ "$FREE" -ge 15 ]; then result PASS "Free space: $FREE GB ($NEED_GB GB is ne
 elif [ "$FREE" -ge "$NEED_GB" ]; then result WARNING "Free space: $FREE GB. Enough for Setup, little for videos" "နေရာလွတ် ${FREE} GB ပဲ ရှိပါတယ်။ တပ်လို့ရပေမယ့် video တွေအတွက် နည်းပါတယ်။"
 else result FAIL "Free space: $FREE GB. $NEED_GB GB is needed" "နေရာလွတ် ${NEED_GB} GB လိုပါတယ်။ ${FREE} GB ပဲ ရှိပါတယ်။"; fi
 
-# ---- the unpacked folder: complete, and exactly the files that were packed
+# ---- the unpacked folder: complete, and exactly the files that were packed. Setup copies the whole editor folder, so nothing else may be in it
+MORE=
+more() { # links, and files that are not in the list (listed names come up twice or more)
+  cd "$HERE" && find editor -type l && { cut -c67- SHA256SUMS; cut -c67- SHA256SUMS; find editor ! -type d ! -name .DS_Store; } | sort | uniq -u
+}
 if [ -z "$HERE" ] || [ ! -r "$HERE/SHA256SUMS" ] || [ ! -r "$HERE/Setup.command" ] || [ ! -r "$HERE/editor/mac/env.sh" ]; then
   result FAIL "Files next to this one are missing or cannot be read. Unpack the whole ZIP first" "ဖိုင်တွေ မစုံပါ။ ZIP ကို အရင်ဖြည်ပြီး၊ folder ထဲကနေ ဖွင့်ပါ။ Mac က ခွင့်မေးရင် Allow နှိပ်ပါ။"
-elif (cd "$HERE" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1); then
+elif (cd "$HERE" && shasum -a 256 -c SHA256SUMS >/dev/null 2>&1) && MORE=$(more) && [ -z "$MORE" ]; then
   result PASS "All $(awk 'END {print NR}' "$HERE/SHA256SUMS") files of the package are complete and undamaged"
+elif [ -n "$MORE" ]; then result FAIL "The editor folder holds something that was not packed: $(echo "$MORE" | head -1). Unpack the ZIP again" "Editor folder ထဲမှာ မူရင်း ZIP ထဲ မပါတဲ့ ဖိုင် ရှိနေပါတယ်။ ZIP ကို ပြန်ဖြည်ပါ။"
 else result FAIL "Some files of the package are damaged or were changed. Unpack the ZIP again" "ဖိုင်တချို့ ပျက်နေတာ (သို့) ပြောင်းသွားတာ ဖြစ်နိုင်ပါတယ်။ ZIP ကို ပြန်ဖြည်ပါ။"; fi
 
 # ---- the places that Setup would use
@@ -79,7 +84,7 @@ elif [ ! -L "$APPFILE" ] && osadecompile "$APPFILE" 2>/dev/null | grep -F "Video
 else result FAIL "Another app called \"$TITLE\" is there. Setup will not touch it" "တခြား “${TITLE}” app တစ်ခု ရှိနေပါတယ်။ Setup က မထိပါ။"; fi
 
 # ---- internet: headers only
-there() { curl -sI --proto '=https' --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$1" 2>/dev/null; }
+there() { curl -q -sI --proto '=https' --connect-timeout 10 --max-time 20 -o /dev/null -w '%{http_code}' "$1" 2>/dev/null; }
 OFF=
 for u in $(cut -d' ' -f1 "$HERE/editor/mac/arm64/installer.txt" "$HERE/editor/mac/arm64/browser.txt" 2>/dev/null) https://pypi.org/simple/pip/ \
   https://files.pythonhosted.org/ https://registry.npmjs.org/playwright https://github.com/ https://release-assets.githubusercontent.com/; do
